@@ -35,7 +35,7 @@ impl RuntimePathResolver {
 #[cfg(test)]
 mod tests {
     use super::RuntimePathResolver;
-    use crate::markdown::plantuml_renderer::test_support::{EnvOverride, env_guard};
+    use crate::markdown::plantuml_renderer::test_support::{EnvOverride, PlantUmlEnvironmentLock};
     use crate::renderer::api::{DiagramKind, RenderError};
 
     #[test]
@@ -55,7 +55,8 @@ mod tests {
 
     #[test]
     fn plantuml_cache_root_uses_the_versioned_jar_path() {
-        let _guard = env_guard().expect("acquire the PlantUML environment lock");
+        let _guard =
+            PlantUmlEnvironmentLock::acquire().expect("acquire the PlantUML environment lock");
         let jar_keys = ["KRR_PLANTUML_JAR", "KDR_PLANTUML_JAR", "PLANTUML_JAR"];
         let original = jar_keys.map(std::env::var_os);
         let cache = tempfile::tempdir().expect("temporary cache root");

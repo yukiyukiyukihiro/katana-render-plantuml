@@ -1,5 +1,5 @@
 use super::super::super::resolve::{PlantUmlRuntimePathOps, PlantUmlRuntimePaths};
-use super::super::super::test_support::{EnvOverride, env_guard};
+use super::super::super::test_support::{EnvOverride, PlantUmlEnvironmentLock};
 use super::super::PlantUmlJvmRuntimeOps;
 use crate::markdown::color_preset::DiagramColorPreset;
 use crate::markdown::plantuml_renderer::asset::PlantUmlJarAssetOps;
@@ -9,7 +9,7 @@ use crate::markdown::plantuml_renderer::theme::{
 
 #[test]
 fn bridge_renders_light_and_dark_svg_with_pinned_local_plantuml_runtime() -> Result<(), String> {
-    let _guard = env_guard()?;
+    let _guard = PlantUmlEnvironmentLock::acquire()?;
     let _krr_jvm = EnvOverride::unset("KRR_PLANTUML_JVM");
     let _kdr_jvm = EnvOverride::unset("KDR_PLANTUML_JVM");
     let Some(paths) = local_runtime_paths() else {
@@ -33,7 +33,7 @@ fn bridge_renders_light_and_dark_svg_with_pinned_local_plantuml_runtime() -> Res
 
 #[test]
 fn bridge_reports_invalid_diagram_descriptions() -> Result<(), String> {
-    let _guard = env_guard()?;
+    let _guard = PlantUmlEnvironmentLock::acquire()?;
     let _krr_jvm = EnvOverride::unset("KRR_PLANTUML_JVM");
     let _kdr_jvm = EnvOverride::unset("KDR_PLANTUML_JVM");
     let Some(paths) = local_runtime_paths() else {
@@ -62,7 +62,13 @@ fn jni_error_message_preserves_display_text() {
 
 fn local_runtime_paths() -> Option<PlantUmlRuntimePaths> {
     let jar_path = PlantUmlJarAssetOps::cache_path(None);
-    PlantUmlRuntimePathOps::resolve_paths(&jar_path, None).ok()
+    match PlantUmlRuntimePathOps::resolve_paths(&jar_path, None) {
+        Ok(paths) => Some(paths),
+        Err(warning) => {
+            eprintln!("{}", warning.message());
+            None
+        }
+    }
 }
 
 fn render_alice_sequence(
