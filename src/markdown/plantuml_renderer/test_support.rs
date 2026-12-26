@@ -10,15 +10,19 @@ impl EnvOverride {
     }
 }
 
-pub(crate) fn env_guard() -> Result<MutexGuard<'static, ()>, String> {
-    super::asset::PLANTUML_ENV_LOCK
-        .lock()
-        .map_err(|error| error.to_string())
+pub(crate) struct PlantUmlEnvironmentLock;
+
+impl PlantUmlEnvironmentLock {
+    pub(crate) fn acquire() -> Result<MutexGuard<'static, ()>, String> {
+        super::asset::PLANTUML_ENV_LOCK
+            .lock()
+            .map_err(|error| error.to_string())
+    }
 }
 
 #[cfg(test)]
 mod lock_tests {
-    use super::env_guard;
+    use super::PlantUmlEnvironmentLock;
     use crate::system::ProcessService;
     use std::panic::{catch_unwind, resume_unwind};
 
@@ -32,13 +36,13 @@ mod lock_tests {
         if ProcessService::enter_isolated_test_child(CHILD_CASE, CASE_NAME)? {
             assert_poison_reported()?;
         } else {
-            assert!(env_guard().is_ok());
+            assert!(PlantUmlEnvironmentLock::acquire().is_ok());
         }
         Ok(())
     }
 
     fn assert_poison_reported() -> Result<(), String> {
-        let guard = env_guard()?;
+        let guard = PlantUmlEnvironmentLock::acquire()?;
         let interrupted = catch_unwind(move || {
             let _guard = guard;
             resume_unwind(Box::new(
@@ -46,7 +50,9 @@ mod lock_tests {
             ))
         });
         assert!(interrupted.is_err());
-        assert!(env_guard().is_err_and(|error| error.contains("poisoned lock")));
+        assert!(
+            PlantUmlEnvironmentLock::acquire().is_err_and(|error| error.contains("poisoned lock"))
+        );
         Ok(())
     }
 }

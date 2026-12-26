@@ -39,20 +39,26 @@ fn input_options_reject_mermaid_only_options() {
 
 #[test]
 fn runtime_and_vendor_config_preserve_plantuml_boundaries() {
+    validate_runtime_boundary();
+    validate_vendor_boundary();
+}
+
+fn validate_runtime_boundary() {
     let runtime = PathBuf::from("runtime.jar");
     let cache = PathBuf::from("cache");
     assert!(
         RenderInputFactory::validate_runtime_options(
             DiagramKind::PlantUml,
             Some(&runtime),
-            Some(&cache),
+            Some(&cache)
         )
         .is_err()
     );
-    assert!(
-        RenderInputFactory::validate_runtime_options(DiagramKind::Mermaid, None, None,).is_ok()
-    );
+    assert!(RenderInputFactory::validate_runtime_options(DiagramKind::Mermaid, None, None).is_ok());
+}
 
+fn validate_vendor_boundary() {
+    let cache = PathBuf::from("cache");
     let empty = RenderInputFactory::vendor_config(DiagramKind::PlantUml, None, None, None, None)
         .expect("empty vendor config");
     assert!(empty.is_null());
@@ -74,7 +80,7 @@ fn runtime_and_vendor_config_preserve_plantuml_boundaries() {
             Some("dark".to_string()),
             None,
             None,
-            None,
+            None
         )
         .is_err()
     );

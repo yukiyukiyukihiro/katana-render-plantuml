@@ -1,10 +1,10 @@
-use super::super::test_support::{EnvOverride, env_guard};
+use super::super::test_support::{EnvOverride, PlantUmlEnvironmentLock};
 use super::{PLANTUML_JAR_VERSION, PlantUmlJarAssetOps};
 use std::path::{Path, PathBuf};
 
 #[test]
 fn default_cache_path_uses_krr_namespace() -> Result<(), String> {
-    let _guard = env_guard()?;
+    let _guard = PlantUmlEnvironmentLock::acquire()?;
     let _krr = EnvOverride::unset("KRR_PLANTUML_CACHE_DIR");
     let _kdr = EnvOverride::unset("KDR_PLANTUML_CACHE_DIR");
     let expected_suffix = PathBuf::from("krr")
@@ -18,7 +18,7 @@ fn default_cache_path_uses_krr_namespace() -> Result<(), String> {
 
 #[test]
 fn cache_env_prefers_krr_over_kdr() -> Result<(), String> {
-    let _guard = env_guard()?;
+    let _guard = PlantUmlEnvironmentLock::acquire()?;
     let _krr = EnvOverride::set("KRR_PLANTUML_CACHE_DIR", "/tmp/krr-cache");
     let _kdr = EnvOverride::set("KDR_PLANTUML_CACHE_DIR", "/tmp/kdr-cache");
 
@@ -33,7 +33,7 @@ fn cache_env_prefers_krr_over_kdr() -> Result<(), String> {
 
 #[test]
 fn cache_env_falls_back_to_kdr_when_krr_is_missing() -> Result<(), String> {
-    let _guard = env_guard()?;
+    let _guard = PlantUmlEnvironmentLock::acquire()?;
     let _krr = EnvOverride::unset("KRR_PLANTUML_CACHE_DIR");
     let _kdr = EnvOverride::set("KDR_PLANTUML_CACHE_DIR", "/tmp/kdr-cache");
 
@@ -48,7 +48,7 @@ fn cache_env_falls_back_to_kdr_when_krr_is_missing() -> Result<(), String> {
 
 #[test]
 fn asset_helpers_cover_digest_temp_path_and_empty_environment() -> Result<(), String> {
-    let _guard = env_guard()?;
+    let _guard = PlantUmlEnvironmentLock::acquire()?;
     let _krr = EnvOverride::set("KRR_PLANTUML_CACHE_DIR", "");
     let _kdr = EnvOverride::set("KDR_PLANTUML_CACHE_DIR", "");
 
